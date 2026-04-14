@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Tracker Pro Cloud</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+<!-- ✅ Firebase COMPAT (simple & works with HTML) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<style>
+body{margin:0;font-family:'Outfit',sans-serif;background:linear-gradient(135deg,#0f0f1a,#05050a);color:#fff}
+.container{max-width:900px;margin:auto;padding:20px}
+.card{background:rgba(255,255,255,0.05);border-radius:16px;padding:20px;margin-bottom:15px;backdrop-filter:blur(10px);transition:0.3s}
+.card:hover{transform:translateY(-5px)}
+button{background:linear-gradient(135deg,#8a2be2,#00ff99);border:none;padding:12px;border-radius:10px;color:#fff;cursor:pointer;width:100%;margin-top:10px}
+textarea{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:none;background:#111;color:#fff}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🔥 Life Tracker Pro (Cloud)</h1>
+
+<button onclick="login()">Login with Google</button>
+<button onclick="logout()">Logout</button>
+
+<div id="app" class="hidden">
+  <div id="journal"></div>
+  <button onclick="saveData()">💾 Save to Cloud</button>
+</div>
+
+</div>
+
+<script>
+
+// 🔥 PASTE YOUR FIREBASE CONFIG HERE
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const QUESTIONS = [
+"आज सगळ्यात महत्त्वाचा goal काय आहे?",
+"आज कोणता action घ्यायचा?",
+"आज कोणत्या distraction पासून दूर राहायचं?",
+"आज पैसे कमवण्यासाठी काय केलं?",
+"आज biggest problem कोणती होती?",
+"आज मी कुठे चुकलो?",
+"Energy कशी वापरली?",
+"आजचा win काय?",
+"Future version सारखं behave केलं का?",
+"Health कशी होती?"
+];
+
+function buildUI(){
+  let html='';
+  QUESTIONS.forEach((q,i)=>{
+    html+=`<div class="card"><b>${q}</b><textarea id="q${i}"></textarea></div>`;
+  });
+  document.getElementById('journal').innerHTML=html;
+}
+
+function login(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider);
+}
+
+function logout(){
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(user=>{
+  if(user){
+    document.getElementById('app').classList.remove('hidden');
+    loadData(user.uid);
+  } else {
+    document.getElementById('app').classList.add('hidden');
+  }
+});
+
+async function saveData(){
+  const user = auth.currentUser;
+  let data={};
+  QUESTIONS.forEach((_,i)=>{
+    data['q'+i]=document.getElementById('q'+i).value;
+  });
+  await db.collection('users').doc(user.uid).set(data);
+  alert('✅ Saved to cloud');
+}
+
+async function loadData(uid){
+  buildUI();
+  const doc = await db.collection('users').doc(uid).get();
+  if(doc.exists){
+    const d = doc.data();
+    Object.keys(d).forEach(k=>{
+      if(document.getElementById(k)) document.getElementById(k).value=d[k];
+    });
+  }
+}
+
+</script>
+
+</body>
+</html>
